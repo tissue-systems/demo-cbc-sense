@@ -38,8 +38,15 @@
 
 #include "config.h"
 
-#if DEVICE_TLS_INSECURE == 0
-#include "certs.h"                // provide ISRG_ROOT_X1 (see README) to pin the CA
+// Certificates are validated unless the build asks otherwise. The link call
+// returns the device token once and can move ingest_host, which is saved to
+// flash, so an unvalidated connection hands both to anyone on the Wi-Fi path.
+#ifndef DEVICE_TLS_INSECURE
+#define DEVICE_TLS_INSECURE 0
+#endif
+
+#if !DEVICE_TLS_INSECURE
+#include "ca_roots.h"             // TISSUE_CA_ROOTS: Let's Encrypt + ZeroSSL roots
 #endif
 
 // Onboard LED is GPIO2 (D4), active-low. When the DHT shares that pin the LED
@@ -71,7 +78,7 @@ static void applyTls(BearSSL::WiFiClientSecure &c) {
 #if DEVICE_TLS_INSECURE
   c.setInsecure();               // encrypted but unvalidated — bring-up only
 #else
-  static BearSSL::X509List trust(ISRG_ROOT_X1);
+  static BearSSL::X509List trust(TISSUE_CA_ROOTS);
   c.setTrustAnchors(&trust);
 #endif
   c.setBufferSizes(512, 512);    // keep the handshake within ESP8266 heap

@@ -146,13 +146,16 @@ are wiped, and the setup portal opens again.
 
 ## A note on TLS
 
-By default the build encrypts its connections but does not validate the
-server's certificate (`-D DEVICE_TLS_INSECURE=1` in `platformio.ini`) — that's
-the normal microcontroller trade-off for getting started, and it protects your
-credentials from passive eavesdroppers. To fully validate: remove that flag and
-create `include/certs.h` defining `ISRG_ROOT_X1` (the Let's Encrypt root
-certificate in PEM form) — the firmware then pins it for both the setup call
-and MQTT.
+The firmware checks the server certificate on both the setup call and MQTT,
+against the roots in `include/ca_roots.h` (Let's Encrypt's ISRG Root X1 and X2,
+and the two USERTrust roots behind ZeroSSL, the fallback issuer). The setup call
+hands the board its token and can tell it which ingest host to use from then
+on, so an unchecked connection on shared Wi-Fi would give both away.
+
+Checking needs the right time, which the board gets over NTP before it
+connects. For bench bring-up you can skip the check by adding
+`-D DEVICE_TLS_INSECURE=1` to `build_flags` in `platformio.ini`. Don't ship a
+board built that way.
 
 ## Files
 
